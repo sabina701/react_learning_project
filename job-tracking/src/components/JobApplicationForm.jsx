@@ -4,19 +4,20 @@ const JobApplicationForm = ({
   onAddApplication,
   editing,
   onUpdateApplication,
-  onCancelEdit,
 }) => {
   const [company, setCompany] = useState("");
   const [position, setPosition] = useState("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState({});
+  const [notes, setNotes] = useState("");
   useEffect(() => {
     if (editing) {
       setCompany(editing.company);
       setPosition(editing.position);
       setEmail(editing.email);
       setStatus(editing.status);
+      setNotes(editing.notes || "");
     }
   }, [editing]);
   const handleSubmit = (e) => {
@@ -36,16 +37,23 @@ const JobApplicationForm = ({
     }
     setError(newErrors);
     if (editing) {
-      onUpdateApplication({ id: editing.id, company, position, email, status });
+      onUpdateApplication({
+        id: editing.id,
+        company,
+        position,
+        email,
+        status,
+        notes,
+      });
     } else {
-      onAddApplication({ company, position, email, status });
+      onAddApplication({ company, position, email, status, notes });
     }
 
     setCompany("");
     setPosition("");
     setEmail("");
+    setNotes("");
     setStatus("");
-    onCancelEdit();
   };
 
   return (
@@ -98,6 +106,16 @@ const JobApplicationForm = ({
           <option value="Rejected">Rejected</option>
         </select>
         {error.status && <p className="text-danger">{error.status}</p>}
+      </div>
+      <div className="mb-3">
+        <label className="form-label">Application Notes</label>
+        <textarea
+          className="form-control"
+          placeholder="Enter your application notes..."
+          rows="4"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
       </div>
       <button className="btn btn-primary w-100">Add Application</button>
     </form>
