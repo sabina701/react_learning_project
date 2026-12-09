@@ -1,0 +1,49 @@
+.order-summary {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 25px;
+  background-color: #ffffff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.order-summary h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  color: #222;
+}
+
+.order-summary p {
+  margin: 15px 0;
+  font-size: 16px;
+}
+
+.order-summary h4 {
+  margin-top: 25px;
+  font-size: 18px;
+}
+
+.order-summary input {
+  width: 65%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  outline: none;
+}
+
+.order-summary input:focus {
+  border-color: #198754;
+}
+
+.order-summary button {
+  margin-top: 10px;
+}
+
+.order-summary p:last-child {
+  padding-top: 15px;
+  border-top: 1px solid #ddd;
+  font-size: 20px;
+  font-weight: bold;
+}
