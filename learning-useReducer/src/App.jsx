@@ -4,7 +4,7 @@ const initialState = [
     id: crypto.randomUUID(),
     title: "Learn React",
     completed: false,
-    createdAt: Date.now() - 1000,
+    createdAt: Date.now(),
   },
   {
     id: crypto.randomUUID(),
