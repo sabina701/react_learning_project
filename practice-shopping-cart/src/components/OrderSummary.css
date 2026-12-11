@@ -1,0 +1,7 @@
+.card {
+  background-color: pink;
+  color: black;
+  margin: 40px 100px;
+  max-width: 700px;
+  padding: 33px;
+}

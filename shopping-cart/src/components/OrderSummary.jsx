@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./OrderSummary.css";
 const OrderSummary = ({ subtotal, shippingFee }) => {
   const [couponCode, setCouponCode] = useState("");
@@ -15,6 +15,14 @@ const OrderSummary = ({ subtotal, shippingFee }) => {
       setMessage("Invalid coupon code!");
     }
   };
+  useEffect(() => {
+    if (subtotal === 0) {
+      setDiscount(0);
+      setCouponCode("");
+      setMessage("");
+    }
+  }, [subtotal]);
+
   return (
     <div className="order-summary">
       <h2>Order Summary</h2>
