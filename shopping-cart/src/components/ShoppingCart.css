@@ -33,7 +33,7 @@
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 25px;
-  align-items: start;
+  /* align-items: start; */
 }
 
 .products-section h2,

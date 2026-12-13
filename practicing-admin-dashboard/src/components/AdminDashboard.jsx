@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./AdminDashboard.css";
 const initialProducts = [
   {
@@ -21,17 +21,47 @@ const initialProducts = [
   },
 ];
 const AdminDashboard = () => {
-  const [products, setProducts] = useState(initialProducts);
+  const [products, setProducts] = useState(() => {
+    const storedProducts = localStorage.getItem("shoppingcart");
+
+    return storedProducts ? JSON.parse(storedProducts) : initialProducts;
+  });
+  useEffect(() => {
+    localStorage.setItem("shoppingcart", JSON.stringify(products));
+  }, [products]);
   const [productName, setProductName] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [productStock, setProductStock] = useState("");
   const [editingProduct, setEditingProduct] = useState(null);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [stockFilter, setStockFilter] = useState("All");
   //To add the product
   const handleAddProduct = (e) => {
     e.preventDefault();
-    if (!productName.trim() || productPrice === "" || productStock === "") {
+
+    if (!productName.trim()) {
+      setError("Product Name is required");
       return;
     }
+    if (productPrice === "") {
+      setError("Product price is required");
+      return;
+    }
+    if (productStock === "") {
+      setError("Product stock is required");
+      return;
+    }
+    if (Number(productPrice) < 0) {
+      setError("Price cannot be negative!");
+      return;
+    }
+    if (Number(productStock) < 0) {
+      setError("Stock cannot be negative!");
+      return;
+    }
+
+    setError("");
     let newProducts = {
       id: Date.now() + Math.floor(Math.random() * 1000),
       name: productName,
@@ -56,13 +86,39 @@ const AdminDashboard = () => {
   };
   const handleUpdateProduct = (e) => {
     e.preventDefault();
+    if (!productName.trim()) {
+      setError("Product Name is required");
+      return;
+    }
+
+    if (productPrice === "") {
+      setError("Product price is required");
+      return;
+    }
+
+    if (productStock === "") {
+      setError("Product stock is required");
+      return;
+    }
+
+    if (Number(productPrice) < 0) {
+      setError("Price cannot be negative!");
+      return;
+    }
+
+    if (Number(productStock) < 0) {
+      setError("Stock cannot be negative!");
+      return;
+    }
+
+    setError("");
     const updatedProduct = products.map((product) => {
       if (product.id === editingProduct.id) {
         return {
           ...product,
           name: productName,
-          price: productPrice,
-          stock: productStock,
+          price: Number(productPrice),
+          stock: Number(productStock),
         };
       }
       return product;
@@ -72,6 +128,24 @@ const AdminDashboard = () => {
     setProductName("");
     setProductPrice("");
     setProductStock("");
+  };
+  const filteredProducts = products.filter((item) => {
+    const searchProducts = item.name
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    const matchStock =
+      stockFilter === "All" ||
+      (stockFilter === "In Stock" && item.stock >= 5) ||
+      (stockFilter === "Low Stock" && item.stock > 0 && item.stock < 5) ||
+      (stockFilter === "Out of Stock" && item.stock === 0);
+    return searchProducts && matchStock;
+  });
+  const handleCancelEdit = () => {
+    setEditingProduct(null);
+    setProductName("");
+    setProductPrice("");
+    setProductStock("");
+    setError("");
   };
   return (
     <div className="dashboard-section">
@@ -89,7 +163,7 @@ const AdminDashboard = () => {
         <section className="product-cards">
           <div className="product-card">
             <h2>Total Products</h2>
-            <p>0</p>
+            <p>{products.length}</p>
           </div>
           <div className="product-card">
             <h2>Total Orders</h2>
@@ -97,7 +171,7 @@ const AdminDashboard = () => {
           </div>
           <div className="product-card">
             <h2>Low Stock</h2>
-            <p>0</p>
+            <p>{products.filter((item) => item.stock < 5).length}</p>
           </div>
         </section>
         <section className="product-section">
@@ -105,33 +179,73 @@ const AdminDashboard = () => {
           <form
             onSubmit={editingProduct ? handleUpdateProduct : handleAddProduct}
           >
+            {error && <p style={{ color: "red", margin: "10px 0" }}>{error}</p>}
             <input
               type="text"
               placeholder="Product Name"
               value={productName}
-              onChange={(e) => setProductName(e.target.value)}
+              onChange={(e) => {
+                setProductName(e.target.value);
+                setError("");
+              }}
             />
+
             <input
               type="number"
               placeholder="Product Price"
               value={productPrice}
-              onChange={(e) => setProductPrice(e.target.value)}
+              onChange={(e) => {
+                setProductPrice(e.target.value);
+                setError("");
+              }}
             />
 
             <input
               type="number"
               placeholder="Product Stock"
               value={productStock}
-              onChange={(e) => setProductStock(e.target.value)}
+              onChange={(e) => {
+                setProductStock(e.target.value);
+                setError("");
+              }}
             />
+
             <button className="btn btn-danger">
               {editingProduct ? "Update Product" : "Add Product"}
             </button>
+            {editingProduct && (
+              <button
+                type="button"
+                className="btn btn-warning ms-3"
+                onClick={handleCancelEdit}
+              >
+                Cancel
+              </button>
+            )}
           </form>
 
           <div className="product-management">
             <header className="dashboard-heading">Product Management</header>
-
+            <div className="search-box">
+              <input
+                type="text"
+                placeholder="Search products..."
+                className="w-75 fs-5"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="stock-filter">
+              <select
+                value={stockFilter}
+                onChange={(e) => setStockFilter(e.target.value)}
+              >
+                <option value="All">All Products</option>
+                <option value="In Stock">In Stock</option>
+                <option value="Low Stock">Low Stock</option>
+                <option value="Out of Stock">Out of Stock</option>
+              </select>
+            </div>
             <table className="product-table">
               <thead>
                 <tr>
@@ -143,28 +257,44 @@ const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody>
-                {products.map((product) => (
-                  <tr key={product.id}>
-                    <td>{product.id}</td>
-                    <td>{product.name}</td>
-                    <td>{product.price}</td>
-                    <td>{product.stock}</td>
-                    <td>
-                      <button
-                        className="btn btn-success"
-                        onClick={() => handleEdit(product)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="btn btn-danger  ms-3 "
-                        onClick={() => handleDeleteProduct(product.id)}
-                      >
-                        Delete
-                      </button>
+                {filteredProducts.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan="5"
+                      className="mt-3"
+                      style={{
+                        textAlign: "center",
+                        fontSize: "20px",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      No Products found
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredProducts.map((product) => (
+                    <tr key={product.id}>
+                      <td>{product.id}</td>
+                      <td>{product.name}</td>
+                      <td>{product.price}</td>
+                      <td>{product.stock}</td>
+                      <td>
+                        <button
+                          className="btn btn-success"
+                          onClick={() => handleEdit(product)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn btn-danger  ms-3 "
+                          onClick={() => handleDeleteProduct(product.id)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

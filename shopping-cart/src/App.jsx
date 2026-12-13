@@ -5,8 +5,8 @@ import AdminDashboard from "./components/AdminDashboard";
 const App = () => {
   return (
     <div className="m-3">
-      <AdminDashboard />
-      {/* <ShoppingCart /> */}
+      {/* <AdminDashboard /> */}
+      <ShoppingCart />
     </div>
   );
 };

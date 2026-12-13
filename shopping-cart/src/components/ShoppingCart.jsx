@@ -35,7 +35,7 @@ const reducer = (state, action) => {
         return item;
       });
     }
-    case "INCREASE_QUANTITY": {
+    case "INCREASE_QUANTITY":
       return state.map((item) => {
         if (item.id === action.payload) {
           return {
@@ -46,7 +46,6 @@ const reducer = (state, action) => {
 
         return item;
       });
-    }
 
     case "DECREASE_QUANTITY":
       return state.map((item) => {
