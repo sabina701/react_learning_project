@@ -35,13 +35,22 @@ const AdminDashboard = () => {
   const [editingProduct, setEditingProduct] = useState(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [stockFilter, setStockFilter] = useState("All");
   //To add the product
   const handleAddProduct = (e) => {
     e.preventDefault();
+    setSuccess("");
 
     if (!productName.trim()) {
       setError("Product Name is required");
+      return;
+    }
+    const isDuplicate = products.some((item) => {
+      return item.name.toLowerCase() === productName.trim().toLowerCase();
+    });
+    if (isDuplicate) {
+      setError("This product already exists!");
       return;
     }
     if (productPrice === "") {
@@ -69,16 +78,21 @@ const AdminDashboard = () => {
       stock: Number(productStock),
     };
     setProducts([...products, newProducts]);
+    setSuccess("Product added successfully!");
     setProductName("");
     setProductPrice("");
     setProductStock("");
   };
+
   //To delete the product
   const handleDeleteProduct = (id) => {
+    setSuccess("");
     setProducts((product) => product.filter((item) => item.id !== id));
+    setSuccess("product deleted successfully!");
   };
   //To edit the product
   const handleEdit = (product) => {
+    setSuccess("");
     setEditingProduct(product);
     setProductName(product.name);
     setProductPrice(product.price);
@@ -90,7 +104,17 @@ const AdminDashboard = () => {
       setError("Product Name is required");
       return;
     }
+    const isDuplicate = products.some((item) => {
+      return (
+        item.name.toLowerCase() === productName.trim().toLowerCase() &&
+        item.id !== editingProduct.id
+      );
+    });
 
+    if (isDuplicate) {
+      setError("This product already exists!");
+      return;
+    }
     if (productPrice === "") {
       setError("Product price is required");
       return;
@@ -124,6 +148,7 @@ const AdminDashboard = () => {
       return product;
     });
     setProducts(updatedProduct);
+    setSuccess("Product updated successfully");
     setEditingProduct(null);
     setProductName("");
     setProductPrice("");
@@ -141,12 +166,30 @@ const AdminDashboard = () => {
     return searchProducts && matchStock;
   });
   const handleCancelEdit = () => {
+    setSuccess("");
     setEditingProduct(null);
     setProductName("");
     setProductPrice("");
     setProductStock("");
     setError("");
   };
+  useEffect(() => {
+    if (success) {
+      const timer = setTimeout(() => {
+        setSuccess("");
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [success]);
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => {
+        setError("");
+      }, 5000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
   return (
     <div className="dashboard-section">
       <aside className="sidebar-section">
@@ -179,14 +222,49 @@ const AdminDashboard = () => {
           <form
             onSubmit={editingProduct ? handleUpdateProduct : handleAddProduct}
           >
-            {error && <p style={{ color: "red", margin: "10px 0" }}>{error}</p>}
+            {error && (
+              <div className="error-message">
+                <div className="notification-content">
+                  {error}
+
+                  <button
+                    type="button"
+                    onClick={() => setError("")}
+                    className="notification-close"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="notification-progress"></div>
+              </div>
+            )}
+            {success && (
+              <div className="success-message">
+                <div className="notification-content">
+                  {success}
+
+                  <button
+                    type="button"
+                    onClick={() => setSuccess("")}
+                    className="notification-close"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="notification-progress"></div>
+              </div>
+            )}
             <input
               type="text"
               placeholder="Product Name"
               value={productName}
               onChange={(e) => {
                 setProductName(e.target.value);
+
                 setError("");
+                setSuccess("");
               }}
             />
 
