@@ -33,10 +33,14 @@ const AdminDashboard = () => {
   const [productPrice, setProductPrice] = useState("");
   const [productStock, setProductStock] = useState("");
   const [editingProduct, setEditingProduct] = useState(null);
+  const [sortOption, setSortOption] = useState("default");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const productsPerPage = 2;
   const [stockFilter, setStockFilter] = useState("All");
+
   //To add the product
   const handleAddProduct = (e) => {
     e.preventDefault();
@@ -165,12 +169,28 @@ const AdminDashboard = () => {
       (stockFilter === "Out of Stock" && item.stock === 0);
     return searchProducts && matchStock;
   });
+  const sortedProducts = [...filteredProducts];
+  if (sortOption === "price-asc") {
+    sortedProducts.sort((a, b) => a.price - b.price);
+  } else if (sortOption === "price-desc") {
+    sortedProducts.sort((a, b) => b.price - a.price);
+  } else if (sortOption === "name-asc") {
+    sortedProducts.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortOption === "name-desc") {
+    sortedProducts.sort((a, b) => b.name.localeCompare(a.name));
+  }
+  //Total pages
+  const totalPages = Math.ceil(sortedProducts.length / productsPerPage);
+  const startIndex = (currentPage - 1) * productsPerPage;
+  const endIndex = startIndex + productsPerPage;
+  const currentProducts = sortedProducts.slice(startIndex, endIndex);
   const handleCancelEdit = () => {
     setSuccess("");
     setEditingProduct(null);
     setProductName("");
     setProductPrice("");
     setProductStock("");
+
     setError("");
   };
   useEffect(() => {
@@ -190,6 +210,14 @@ const AdminDashboard = () => {
       return () => clearTimeout(timer);
     }
   }, [error]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, stockFilter]);
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
   return (
     <div className="dashboard-section">
       <aside className="sidebar-section">
@@ -324,6 +352,18 @@ const AdminDashboard = () => {
                 <option value="Out of Stock">Out of Stock</option>
               </select>
             </div>
+            <select
+              className="mt-3"
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value)}
+            >
+              <option value="default">Default Sorting</option>
+              <option value="name-asc">Name: A to Z</option>
+              <option value="name-desc">Name: Z to A</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+
             <table className="product-table">
               <thead>
                 <tr>
@@ -335,7 +375,7 @@ const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.length === 0 ? (
+                {currentProducts.length === 0 ? (
                   <tr>
                     <td
                       colSpan="5"
@@ -350,7 +390,7 @@ const AdminDashboard = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredProducts.map((product) => (
+                  currentProducts.map((product) => (
                     <tr key={product.id}>
                       <td>{product.id}</td>
                       <td>{product.name}</td>
@@ -375,6 +415,23 @@ const AdminDashboard = () => {
                 )}
               </tbody>
             </table>
+            <div className="pagination">
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+              >
+                Previous
+              </button>
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(currentPage + 1)}
+              >
+                Next
+              </button>
+            </div>
           </div>
         </section>
       </main>
