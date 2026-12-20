@@ -20,6 +20,26 @@ const initialProducts = [
     stock: 10,
   },
 ];
+const initialOrders = [
+  {
+    id: 1,
+    customerName: "Ram Sharma",
+    total: 50000,
+    status: "Pending",
+  },
+  {
+    id: 2,
+    customerName: "Sita Thapa",
+    total: 3000,
+    status: "Processing",
+  },
+  {
+    id: 3,
+    customerName: "Hari Gurung",
+    total: 10000,
+    status: "Delivered",
+  },
+];
 const AdminDashboard = () => {
   const [products, setProducts] = useState(() => {
     const storedProducts = localStorage.getItem("shoppingcart");
@@ -40,6 +60,17 @@ const AdminDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 2;
   const [stockFilter, setStockFilter] = useState("All");
+  const [activeSection, setActiveSection] = useState("Dashboard");
+  const [orders, setOrders] = useState(() => {
+    const savedOrders = localStorage.getItem("orders");
+    return savedOrders ? JSON.parse(savedOrders) : initialOrders;
+  });
+  useEffect(() => {
+    localStorage.setItem("orders", JSON.stringify(orders));
+  }, [orders]);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("All");
+  const [selectOrder, setSelectOrder] = useState(null);
 
   //To add the product
   const handleAddProduct = (e) => {
@@ -218,196 +249,323 @@ const AdminDashboard = () => {
       setCurrentPage(totalPages);
     }
   }, [currentPage, totalPages]);
+  const handleStatusChange = (orderId, newStatus) => {
+    const updatedOrders = orders.map((order) => {
+      if (order.id === orderId) {
+        return { ...order, status: newStatus };
+      }
+      return order;
+    });
+    setOrders(updatedOrders);
+    if (selectOrder && selectOrder.id === orderId) {
+      setSelectOrder({ ...selectOrder, status: newStatus });
+    }
+  };
+  const totalOrderValue = orders.reduce((total, order) => {
+    return total + order.total;
+  }, 0);
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch = order.customerName
+      .toLowerCase()
+      .includes(orderSearch.toLowerCase());
+    const matchesStatus =
+      orderStatusFilter === "All" || order.status === orderStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
   return (
     <div className="dashboard-section">
       <aside className="sidebar-section">
         <header className="sidebar-heading">TechStore</header>
         <nav>
-          <p>Dashboard</p>
+          <p onClick={() => setActiveSection("Dashboard")}>Dashboard</p>
           <p>Products</p>
-          <p>Orders</p>
+          <p onClick={() => setActiveSection("Orders")}>Orders</p>
         </nav>
       </aside>
       <main className="dashboard-content">
-        <header className="dashboard-heading">Dashboard</header>
-        <p className="content">Welcome to your admin panel!</p>
-        <section className="product-cards">
-          <div className="product-card">
-            <h2>Total Products</h2>
-            <p>{products.length}</p>
-          </div>
-          <div className="product-card">
-            <h2>Total Orders</h2>
-            <p>0</p>
-          </div>
-          <div className="product-card">
-            <h2>Low Stock</h2>
-            <p>{products.filter((item) => item.stock < 5).length}</p>
-          </div>
-        </section>
-        <section className="product-section">
-          <header className="dashboard-heading">Add New Product</header>
-          <form
-            onSubmit={editingProduct ? handleUpdateProduct : handleAddProduct}
-          >
-            {error && (
-              <div className="error-message">
-                <div className="notification-content">
-                  {error}
+        {activeSection === "Dashboard" && (
+          <div>
+            <header className="dashboard-heading">Dashboard</header>
+            <p className="content">Welcome to your admin panel!</p>
+            <section className="product-cards">
+              <div className="product-card">
+                <h2>Total Products</h2>
+                <p>{products.length}</p>
+              </div>
+              <div className="product-card">
+                <h2>Total Orders</h2>
+                <p>{orders.length}</p>
+              </div>
+              <div className="product-card">
+                <h2>Low Stock</h2>
+                <p>{products.filter((item) => item.stock < 5).length}</p>
+              </div>
+              <div className="product-card">
+                <h2>Total Order Value</h2>
+                <p>Rs. {totalOrderValue}</p>
+              </div>
+            </section>
+            <section className="product-section">
+              <header className="dashboard-heading">Add New Product</header>
+              <form
+                onSubmit={
+                  editingProduct ? handleUpdateProduct : handleAddProduct
+                }
+              >
+                {error && (
+                  <div className="error-message">
+                    <div className="notification-content">
+                      {error}
 
+                      <button
+                        type="button"
+                        onClick={() => setError("")}
+                        className="notification-close"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="notification-progress"></div>
+                  </div>
+                )}
+
+                {success && (
+                  <div className="success-message">
+                    <div className="notification-content">
+                      {success}
+
+                      <button
+                        type="button"
+                        onClick={() => setSuccess("")}
+                        className="notification-close"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="notification-progress"></div>
+                  </div>
+                )}
+                <input
+                  type="text"
+                  placeholder="Product Name"
+                  value={productName}
+                  onChange={(e) => {
+                    setProductName(e.target.value);
+
+                    setError("");
+                    setSuccess("");
+                  }}
+                />
+                <input
+                  type="number"
+                  placeholder="Product Price"
+                  value={productPrice}
+                  onChange={(e) => {
+                    setProductPrice(e.target.value);
+                    setError("");
+                  }}
+                />
+                <input
+                  type="number"
+                  placeholder="Product Stock"
+                  value={productStock}
+                  onChange={(e) => {
+                    setProductStock(e.target.value);
+                    setError("");
+                  }}
+                />
+                <button className="btn btn-danger">
+                  {editingProduct ? "Update Product" : "Add Product"}
+                </button>
+                {editingProduct && (
                   <button
                     type="button"
-                    onClick={() => setError("")}
-                    className="notification-close"
+                    className="btn btn-warning ms-3"
+                    onClick={handleCancelEdit}
                   >
-                    ×
+                    Cancel
                   </button>
+                )}
+              </form>
+
+              <div className="product-management">
+                <header className="dashboard-heading">
+                  Product Management
+                </header>
+                <div className="search-box">
+                  <input
+                    type="text"
+                    placeholder="Search products..."
+                    className="w-75 fs-5"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
                 </div>
+                <div className="stock-filter">
+                  <select
+                    value={stockFilter}
+                    onChange={(e) => setStockFilter(e.target.value)}
+                  >
+                    <option value="All">All Products</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                  </select>
+                </div>
+                <select
+                  className="mt-3"
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value)}
+                >
+                  <option value="default">Default Sorting</option>
+                  <option value="name-asc">Name: A to Z</option>
+                  <option value="name-desc">Name: Z to A</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
 
-                <div className="notification-progress"></div>
-              </div>
-            )}
-            {success && (
-              <div className="success-message">
-                <div className="notification-content">
-                  {success}
-
+                <table className="product-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Product Name</th>
+                      <th>Price</th>
+                      <th>Stock</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentProducts.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan="5"
+                          className="mt-3"
+                          style={{
+                            textAlign: "center",
+                            fontSize: "20px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          No Products found
+                        </td>
+                      </tr>
+                    ) : (
+                      currentProducts.map((product) => (
+                        <tr key={product.id}>
+                          <td>{product.id}</td>
+                          <td>{product.name}</td>
+                          <td>{product.price}</td>
+                          <td>{product.stock}</td>
+                          <td>
+                            <button
+                              className="btn btn-success"
+                              onClick={() => handleEdit(product)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn btn-danger  ms-3 "
+                              onClick={() => handleDeleteProduct(product.id)}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+                <div className="pagination">
+                  <span>
+                    Page {currentPage} of {totalPages}
+                  </span>
                   <button
-                    type="button"
-                    onClick={() => setSuccess("")}
-                    className="notification-close"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(currentPage - 1)}
                   >
-                    ×
+                    Previous
+                  </button>
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                  >
+                    Next
                   </button>
                 </div>
-
-                <div className="notification-progress"></div>
               </div>
-            )}
+            </section>
+          </div>
+        )}
+        {activeSection === "Orders" && (
+          <div>
+            <header className="dashboard-heading">Order Management</header>
             <input
               type="text"
-              placeholder="Product Name"
-              value={productName}
-              onChange={(e) => {
-                setProductName(e.target.value);
-
-                setError("");
-                setSuccess("");
-              }}
+              placeholder="Search customer name..."
+              value={orderSearch}
+              style={{ height: "38px", width: "300px", textAlign: "center" }}
+              onChange={(e) => setOrderSearch(e.target.value)}
             />
-
-            <input
-              type="number"
-              placeholder="Product Price"
-              value={productPrice}
-              onChange={(e) => {
-                setProductPrice(e.target.value);
-                setError("");
-              }}
-            />
-
-            <input
-              type="number"
-              placeholder="Product Stock"
-              value={productStock}
-              onChange={(e) => {
-                setProductStock(e.target.value);
-                setError("");
-              }}
-            />
-
-            <button className="btn btn-danger">
-              {editingProduct ? "Update Product" : "Add Product"}
-            </button>
-            {editingProduct && (
-              <button
-                type="button"
-                className="btn btn-warning ms-3"
-                onClick={handleCancelEdit}
-              >
-                Cancel
-              </button>
-            )}
-          </form>
-
-          <div className="product-management">
-            <header className="dashboard-heading">Product Management</header>
-            <div className="search-box">
-              <input
-                type="text"
-                placeholder="Search products..."
-                className="w-75 fs-5"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="stock-filter">
-              <select
-                value={stockFilter}
-                onChange={(e) => setStockFilter(e.target.value)}
-              >
-                <option value="All">All Products</option>
-                <option value="In Stock">In Stock</option>
-                <option value="Low Stock">Low Stock</option>
-                <option value="Out of Stock">Out of Stock</option>
-              </select>
-            </div>
             <select
-              className="mt-3"
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value)}
+              value={orderStatusFilter}
+              className="ms-3"
+              onChange={(e) => setOrderStatusFilter(e.target.value)}
             >
-              <option value="default">Default Sorting</option>
-              <option value="name-asc">Name: A to Z</option>
-              <option value="name-desc">Name: Z to A</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
+              <option value="All">All Orders</option>
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="Shipped">Shipped</option>
+              <option value="Delivered">Delivered</option>
             </select>
-
             <table className="product-table">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Product Name</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Action</th>
+                  <th>Order ID</th>
+                  <th>Customer Name</th>
+                  <th>Total Amount</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {currentProducts.length === 0 ? (
+                {filteredOrders.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan="5"
-                      className="mt-3"
-                      style={{
-                        textAlign: "center",
-                        fontSize: "20px",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      No Products found
+                    <td colSpan="5" className="text-center fw-bold fs-2">
+                      No orders found
                     </td>
                   </tr>
                 ) : (
-                  currentProducts.map((product) => (
-                    <tr key={product.id}>
-                      <td>{product.id}</td>
-                      <td>{product.name}</td>
-                      <td>{product.price}</td>
-                      <td>{product.stock}</td>
+                  filteredOrders.map((order) => (
+                    <tr key={order.id}>
+                      <td>{order.id}</td>
+                      <td>{order.customerName}</td>
+                      <td>Rs. {order.total}</td>
+                      <td>
+                        <select
+                          value={order.status}
+                          onChange={(e) =>
+                            handleStatusChange(order.id, e.target.value)
+                          }
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Processing">Processing</option>
+                          <option value="Shipped">Shipped</option>
+                          <option value="Delivered">Delivered</option>
+                        </select>
+                        <span
+                          className={`status-badge ${order.status.toLowerCase()}`}
+                        >
+                          {order.status}
+                        </span>
+                      </td>
                       <td>
                         <button
                           className="btn btn-success"
-                          onClick={() => handleEdit(product)}
+                          onClick={() => setSelectOrder(order)}
                         >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-danger  ms-3 "
-                          onClick={() => handleDeleteProduct(product.id)}
-                        >
-                          Delete
+                          View Details
                         </button>
                       </td>
                     </tr>
@@ -415,25 +573,34 @@ const AdminDashboard = () => {
                 )}
               </tbody>
             </table>
-            <div className="pagination">
-              <span>
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(currentPage - 1)}
-              >
-                Previous
-              </button>
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(currentPage + 1)}
-              >
-                Next
-              </button>
-            </div>
+            {selectOrder && (
+              <div className="order-details">
+                <h2>Order Details</h2>
+                <button
+                  className="btn btn-danger mb-3"
+                  onClick={() => setSelectOrder(null)}
+                >
+                  Close Details
+                </button>
+
+                <p>Order ID: {selectOrder.id}</p>
+
+                <p>Customer Name: {selectOrder.customerName}</p>
+
+                <p>Total Amount: Rs. {selectOrder.total}</p>
+
+                <p>
+                  Status:{" "}
+                  <span
+                    className={`status-badge ${selectOrder.status.toLowerCase()}`}
+                  >
+                    {selectOrder.status}
+                  </span>
+                </p>
+              </div>
+            )}
           </div>
-        </section>
+        )}
       </main>
     </div>
   );
