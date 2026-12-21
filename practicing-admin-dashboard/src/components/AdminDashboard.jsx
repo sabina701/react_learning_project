@@ -40,12 +40,36 @@ const initialOrders = [
     status: "Delivered",
   },
 ];
+const initialCustomers = [
+  {
+    id: 1,
+    name: "Ram Sharma",
+    email: "ram@gmail.com",
+    totalOrders: 5,
+    totalSpent: 25000,
+  },
+  {
+    id: 2,
+    name: "Sita Thapa",
+    email: "sita@gmail.com",
+    totalOrders: 3,
+    totalSpent: 15000,
+  },
+  {
+    id: 3,
+    name: "Hari Gurung",
+    email: "hari@gmail.com",
+    totalOrders: 8,
+    totalSpent: 40000,
+  },
+];
 const AdminDashboard = () => {
   const [products, setProducts] = useState(() => {
     const storedProducts = localStorage.getItem("shoppingcart");
 
     return storedProducts ? JSON.parse(storedProducts) : initialProducts;
   });
+
   useEffect(() => {
     localStorage.setItem("shoppingcart", JSON.stringify(products));
   }, [products]);
@@ -65,12 +89,22 @@ const AdminDashboard = () => {
     const savedOrders = localStorage.getItem("orders");
     return savedOrders ? JSON.parse(savedOrders) : initialOrders;
   });
+  const [customers, setCustomers] = useState(() => {
+    const savedCustomers = localStorage.getItem("customers");
+    return savedCustomers ? JSON.parse(savedCustomers) : initialCustomers;
+  });
   useEffect(() => {
     localStorage.setItem("orders", JSON.stringify(orders));
   }, [orders]);
+  useEffect(() => {
+    localStorage.setItem("customers", JSON.stringify(customers));
+  }, [customers]);
+
   const [orderSearch, setOrderSearch] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
   const [selectOrder, setSelectOrder] = useState(null);
+  const [selectCustomer, setSelectCustomer] = useState(null);
 
   //To add the product
   const handleAddProduct = (e) => {
@@ -189,6 +223,7 @@ const AdminDashboard = () => {
     setProductPrice("");
     setProductStock("");
   };
+
   const filteredProducts = products.filter((item) => {
     const searchProducts = item.name
       .toLowerCase()
@@ -261,6 +296,15 @@ const AdminDashboard = () => {
       setSelectOrder({ ...selectOrder, status: newStatus });
     }
   };
+  const handleDeleteCustomer = (customerId) => {
+    const updatedCustomers = customers.filter((customer) => {
+      return customer.id !== customerId;
+    });
+    setCustomers(updatedCustomers);
+    if (selectCustomer && selectCustomer.id === customerId) {
+      setSelectCustomer(null);
+    }
+  };
   const totalOrderValue = orders.reduce((total, order) => {
     return total + order.total;
   }, 0);
@@ -272,6 +316,19 @@ const AdminDashboard = () => {
       orderStatusFilter === "All" || order.status === orderStatusFilter;
     return matchesSearch && matchesStatus;
   });
+  const totalCustomers = customers.length;
+  const totalCustomerOrders = customers.reduce((total, customer) => {
+    return total + customer.totalOrders;
+  }, 0);
+  const totalCustomerSpent = customers.reduce((total, customer) => {
+    return total + customer.totalSpent;
+  }, 0);
+  const filteredCustomers = customers.filter((customer) => {
+    const matchesSearch =
+      customer.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+      customer.email.toLowerCase().includes(customerSearch.toLowerCase());
+    return matchesSearch;
+  });
   return (
     <div className="dashboard-section">
       <aside className="sidebar-section">
@@ -280,6 +337,7 @@ const AdminDashboard = () => {
           <p onClick={() => setActiveSection("Dashboard")}>Dashboard</p>
           <p>Products</p>
           <p onClick={() => setActiveSection("Orders")}>Orders</p>
+          <p onClick={() => setActiveSection("customers")}>Customers</p>
         </nav>
       </aside>
       <main className="dashboard-content">
@@ -508,6 +566,7 @@ const AdminDashboard = () => {
               style={{ height: "38px", width: "300px", textAlign: "center" }}
               onChange={(e) => setOrderSearch(e.target.value)}
             />
+
             <select
               value={orderStatusFilter}
               className="ms-3"
@@ -597,6 +656,114 @@ const AdminDashboard = () => {
                     {selectOrder.status}
                   </span>
                 </p>
+              </div>
+            )}
+          </div>
+        )}
+        {activeSection === "customers" && (
+          <div>
+            <header className="dashboard-heading">Customer Management</header>
+            <section className="product-cards">
+              <div className="product-card">
+                <h2>Total Customers</h2>
+                <p>{totalCustomers}</p>
+              </div>
+
+              <div className="product-card">
+                <h2>Total Orders</h2>
+                <p>{totalCustomerOrders}</p>
+              </div>
+
+              <div className="product-card">
+                <h2>Total Spent</h2>
+                <p>Rs. {totalCustomerSpent}</p>
+              </div>
+            </section>
+            <input
+              type="text"
+              placeholder="search customer by name or email..."
+              style={{
+                height: "40px",
+                width: "400px",
+                textAlign: "center",
+                marginTop: "23px",
+              }}
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+            />
+            <table className="product-table">
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Total Orders</th>
+                  <th>Total Spent</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCustomers.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan="6"
+                      style={{ textAlign: "center", fontWeight: "bold" }}
+                    >
+                      No Customers Found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredCustomers.map((customer) => (
+                    <tr key={customer.id}>
+                      <td>{customer.id}</td>
+                      <td>{customer.name}</td>
+                      <td>{customer.email}</td>
+                      <td>{customer.totalOrders}</td>
+                      <td>Rs. {customer.totalSpent}</td>
+                      <td>
+                        <button
+                          className="btn btn-success"
+                          onClick={() => setSelectCustomer(customer)}
+                        >
+                          View Details
+                        </button>
+                        <button
+                          className="btn btn-danger ms-4"
+                          onClick={() => {
+                            const confirmDelete = window.confirm(
+                              "Are you sure you want to delete this customer?",
+                            );
+
+                            if (confirmDelete) {
+                              handleDeleteCustomer(customer.id);
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            {selectCustomer && (
+              <div className="customer-details">
+                <h2>Customer Details</h2>
+                <button
+                  className="btn btn-danger mb-3"
+                  onClick={() => setSelectCustomer(null)}
+                >
+                  Close Details
+                </button>
+
+                <p>Customer ID: {selectCustomer.id}</p>
+
+                <p>Customer Name: {selectCustomer.name}</p>
+
+                <p>Customer Email: {selectCustomer.email}</p>
+                <p>Total Orders:{selectCustomer.totalOrders}</p>
+                <p>Total Spent:{selectCustomer.totalSpent}</p>
               </div>
             )}
           </div>
