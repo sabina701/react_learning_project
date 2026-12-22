@@ -110,6 +110,9 @@ const AdminDashboard = () => {
   const [selectCustomer, setSelectCustomer] = useState(null);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [customerStatusFilter, setCustomerStatusFilter] = useState("All");
+  const [showCustomerForm, setShowCustomerForm] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [newCustomerEmail, setNewCustomerEmail] = useState("");
 
   //To add the product
   const handleAddProduct = (e) => {
@@ -220,6 +223,23 @@ const AdminDashboard = () => {
     setProductPrice(product.price);
     setProductStock(product.stock);
   };
+
+  //To Add the customers
+  const handleAddCustomer = () => {
+    const newCustomer = {
+      id: Date.now(),
+      name: newCustomerName,
+      email: newCustomerEmail,
+      totalOrders: 0,
+      totalSpent: 0,
+      status: "Active",
+    };
+    setCustomers([...customers, newCustomer]);
+    setNewCustomerName("");
+    setNewCustomerEmail("");
+    setShowCustomerForm(false);
+  };
+
   const handleUpdateProduct = (e) => {
     e.preventDefault();
     if (!productName.trim()) {
@@ -387,6 +407,7 @@ const AdminDashboard = () => {
 
     return matchesSearch && matchesStatus;
   });
+
   return (
     <div className="dashboard-section">
       <aside className="sidebar-section">
@@ -721,6 +742,48 @@ const AdminDashboard = () => {
         {activeSection === "customers" && (
           <div>
             <header className="dashboard-heading">Customer Management</header>
+            <button
+              className="btn btn-primary ms-3 mt-3 mb-3"
+              onClick={() => setShowCustomerForm(true)}
+            >
+              Add New Customer
+            </button>
+            {showCustomerForm && (
+              <div className="customer-form">
+                <h2>Add New Customer</h2>
+
+                <input
+                  type="text"
+                  value={newCustomerName}
+                  onChange={(e) => setNewCustomerName(e.target.value)}
+                  placeholder="Enter customer name"
+                  className="mb-3"
+                />
+
+                <input
+                  type="email"
+                  placeholder="Enter customer email"
+                  value={newCustomerEmail}
+                  onChange={(e) => setNewCustomerEmail(e.target.value)}
+                  className="ms-3 mb-3"
+                />
+
+                <button
+                  className="btn btn-primary ms-3"
+                  onClick={handleAddCustomer}
+                >
+                  Save Customer
+                </button>
+
+                <button
+                  className="btn btn-danger ms-3 "
+                  onClick={() => setShowCustomerForm(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
             <section className="product-cards">
               <div className="product-card">
                 <h2>Total Customers</h2>
