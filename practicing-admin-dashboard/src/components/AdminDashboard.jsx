@@ -47,6 +47,7 @@ const initialCustomers = [
     email: "ram@gmail.com",
     totalOrders: 5,
     totalSpent: 25000,
+    status: "Active",
   },
   {
     id: 2,
@@ -54,6 +55,7 @@ const initialCustomers = [
     email: "sita@gmail.com",
     totalOrders: 3,
     totalSpent: 15000,
+    status: "Active",
   },
   {
     id: 3,
@@ -61,6 +63,7 @@ const initialCustomers = [
     email: "hari@gmail.com",
     totalOrders: 8,
     totalSpent: 40000,
+    status: "Active",
   },
 ];
 const AdminDashboard = () => {
@@ -105,6 +108,8 @@ const AdminDashboard = () => {
   const [orderStatusFilter, setOrderStatusFilter] = useState("All");
   const [selectOrder, setSelectOrder] = useState(null);
   const [selectCustomer, setSelectCustomer] = useState(null);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [customerStatusFilter, setCustomerStatusFilter] = useState("All");
 
   //To add the product
   const handleAddProduct = (e) => {
@@ -152,7 +157,55 @@ const AdminDashboard = () => {
     setProductPrice("");
     setProductStock("");
   };
+  //To edit the customers
+  const handleEditCustomer = (customer) => {
+    setEditingCustomer(customer);
+  };
+  //To Update the customer
+  const handleUpdateCustomer = () => {
+    const updatedCustomers = customers.map((customer) => {
+      if (customer.id === editingCustomer.id) {
+        return {
+          ...customer,
+          name: editingCustomer.name,
+          email: editingCustomer.email,
+        };
+      }
 
+      return customer;
+    });
+
+    setCustomers(updatedCustomers);
+    setEditingCustomer(null);
+    if (selectCustomer && selectCustomer.id === editingCustomer.id) {
+      setSelectCustomer({
+        ...selectCustomer,
+        name: editingCustomer.name,
+        email: editingCustomer.email,
+      });
+    }
+  };
+  const handleCustomerStatusChange = (customerId, newStatus) => {
+    const updatedCustomers = customers.map((customer) => {
+      if (customer.id === customerId) {
+        return {
+          ...customer,
+          status: newStatus,
+        };
+      }
+
+      return customer;
+    });
+
+    setCustomers(updatedCustomers);
+
+    if (selectCustomer && selectCustomer.id === customerId) {
+      setSelectCustomer({
+        ...selectCustomer,
+        status: newStatus,
+      });
+    }
+  };
   //To delete the product
   const handleDeleteProduct = (id) => {
     setSuccess("");
@@ -327,7 +380,12 @@ const AdminDashboard = () => {
     const matchesSearch =
       customer.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
       customer.email.toLowerCase().includes(customerSearch.toLowerCase());
-    return matchesSearch;
+
+    const matchesStatus =
+      customerStatusFilter === "All" ||
+      (customer.status || "Active") === customerStatusFilter;
+
+    return matchesSearch && matchesStatus;
   });
   return (
     <div className="dashboard-section">
@@ -691,6 +749,15 @@ const AdminDashboard = () => {
               value={customerSearch}
               onChange={(e) => setCustomerSearch(e.target.value)}
             />
+            <select
+              value={customerStatusFilter}
+              className="ms-3"
+              onChange={(e) => setCustomerStatusFilter(e.target.value)}
+            >
+              <option value="All">All Customers</option>
+              <option value="Active">Active Customers</option>
+              <option value="Inactive">Inactive Customers</option>
+            </select>
             <table className="product-table">
               <thead>
                 <tr>
@@ -699,6 +766,7 @@ const AdminDashboard = () => {
                   <th>Email</th>
                   <th>Total Orders</th>
                   <th>Total Spent</th>
+                  <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -706,7 +774,7 @@ const AdminDashboard = () => {
                 {filteredCustomers.length === 0 ? (
                   <tr>
                     <td
-                      colSpan="6"
+                      colSpan="7"
                       style={{ textAlign: "center", fontWeight: "bold" }}
                     >
                       No Customers Found
@@ -721,11 +789,32 @@ const AdminDashboard = () => {
                       <td>{customer.totalOrders}</td>
                       <td>Rs. {customer.totalSpent}</td>
                       <td>
+                        <select
+                          value={customer.status || "Active"}
+                          onChange={(e) =>
+                            handleCustomerStatusChange(
+                              customer.id,
+                              e.target.value,
+                            )
+                          }
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                        </select>
+                      </td>
+
+                      <td>
                         <button
                           className="btn btn-success"
                           onClick={() => setSelectCustomer(customer)}
                         >
                           View Details
+                        </button>
+                        <button
+                          className="btn btn-primary ms-3"
+                          onClick={() => handleEditCustomer(customer)}
+                        >
+                          Edit
                         </button>
                         <button
                           className="btn btn-danger ms-4"
@@ -764,6 +853,45 @@ const AdminDashboard = () => {
                 <p>Customer Email: {selectCustomer.email}</p>
                 <p>Total Orders:{selectCustomer.totalOrders}</p>
                 <p>Total Spent:{selectCustomer.totalSpent}</p>
+              </div>
+            )}
+            {editingCustomer && (
+              <div className="customer-edit-form">
+                <h2>Edit Customer</h2>
+
+                <p>
+                  Customer Name:{" "}
+                  <input
+                    type="text"
+                    value={editingCustomer.name}
+                    onChange={(e) =>
+                      setEditingCustomer({
+                        ...editingCustomer,
+                        name: e.target.value,
+                      })
+                    }
+                  />
+                </p>
+
+                <p>
+                  Customer Email:{" "}
+                  <input
+                    type="email"
+                    value={editingCustomer.email}
+                    onChange={(e) =>
+                      setEditingCustomer({
+                        ...editingCustomer,
+                        email: e.target.value,
+                      })
+                    }
+                  />
+                </p>
+                <button
+                  className="btn btn-success ms-3"
+                  onClick={handleUpdateCustomer}
+                >
+                  Update Customer
+                </button>
               </div>
             )}
           </div>
