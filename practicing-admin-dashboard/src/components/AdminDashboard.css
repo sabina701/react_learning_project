@@ -45,11 +45,13 @@
   justify-content: center;
   align-items: center;
   gap: 20px;
+  flex-wrap: wrap;
 }
 .product-card {
   background-color: white;
   text-align: center;
-  flex: 1;
+  flex: 1 1 200px;
+  max-width: 550px;
   padding: 40px;
 }
 .product-section {
@@ -229,4 +231,27 @@
 .status-badge.delivered {
   background-color: #dcfce7;
   color: #166534;
+}
+.customer-form-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.customer-form-inputs input {
+  padding: 8px;
+  height: 40px;
+}
+.chart-container {
+  background-color: white;
+  padding: 25px;
+  margin-top: 30px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.chart-container h2 {
+  color: #172554;
+  margin-bottom: 20px;
+  font-size: 22px;
 }

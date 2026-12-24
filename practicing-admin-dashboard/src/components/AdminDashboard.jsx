@@ -1,5 +1,17 @@
 import React, { useState, useEffect } from "react";
 import "./AdminDashboard.css";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+} from "recharts";
 const initialProducts = [
   {
     id: Date.now() + Math.floor(Math.random() * 1000),
@@ -113,6 +125,8 @@ const AdminDashboard = () => {
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState("");
   const [newCustomerEmail, setNewCustomerEmail] = useState("");
+  const [customerError, setCustomerError] = useState("");
+  const [customerSuccess, setCustomerSuccess] = useState("");
 
   //To add the product
   const handleAddProduct = (e) => {
@@ -162,10 +176,37 @@ const AdminDashboard = () => {
   };
   //To edit the customers
   const handleEditCustomer = (customer) => {
+    setCustomerError("");
     setEditingCustomer(customer);
   };
   //To Update the customer
   const handleUpdateCustomer = () => {
+    if (!editingCustomer.name.trim()) {
+      setCustomerError("customer name is required");
+      return;
+    }
+    if (!editingCustomer.email.trim()) {
+      setCustomerError("Customer email is required");
+      return;
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(editingCustomer.email.trim())) {
+      setCustomerError("Please enter a valid email address");
+      return;
+    }
+    const emailExists = customers.some((customer) => {
+      return (
+        customer.email.toLowerCase() ===
+          editingCustomer.email.trim().toLowerCase() &&
+        customer.id !== editingCustomer.id
+      );
+    });
+
+    if (emailExists) {
+      setCustomerError("This email is already registered");
+      return;
+    }
     const updatedCustomers = customers.map((customer) => {
       if (customer.id === editingCustomer.id) {
         return {
@@ -179,6 +220,9 @@ const AdminDashboard = () => {
     });
 
     setCustomers(updatedCustomers);
+    setCustomerSuccess("Customer updated successfully!");
+
+    setCustomerError("");
     setEditingCustomer(null);
     if (selectCustomer && selectCustomer.id === editingCustomer.id) {
       setSelectCustomer({
@@ -226,6 +270,30 @@ const AdminDashboard = () => {
 
   //To Add the customers
   const handleAddCustomer = () => {
+    if (!newCustomerName.trim()) {
+      setCustomerError("Customer name is required");
+      return;
+    }
+    if (!newCustomerEmail.trim()) {
+      setCustomerError("Customer email is required");
+      return;
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(newCustomerEmail.trim())) {
+      setCustomerError("Please enter a valid email address");
+      return;
+    }
+    const emailExists = customers.some((customer) => {
+      return (
+        customer.email.toLowerCase() === newCustomerEmail.trim().toLowerCase()
+      );
+    });
+
+    if (emailExists) {
+      setCustomerError("This email is already registered");
+      return;
+    }
     const newCustomer = {
       id: Date.now(),
       name: newCustomerName,
@@ -235,6 +303,8 @@ const AdminDashboard = () => {
       status: "Active",
     };
     setCustomers([...customers, newCustomer]);
+    setCustomerSuccess("Customer added successfully!");
+    setCustomerError("");
     setNewCustomerName("");
     setNewCustomerEmail("");
     setShowCustomerForm(false);
@@ -341,6 +411,15 @@ const AdminDashboard = () => {
     }
   }, [success]);
   useEffect(() => {
+    if (customerSuccess) {
+      const timer = setTimeout(() => {
+        setCustomerSuccess("");
+      }, 5000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [customerSuccess]);
+  useEffect(() => {
     if (error) {
       const timer = setTimeout(() => {
         setError("");
@@ -374,6 +453,7 @@ const AdminDashboard = () => {
       return customer.id !== customerId;
     });
     setCustomers(updatedCustomers);
+    setCustomerSuccess("Customer deleted successfully!");
     if (selectCustomer && selectCustomer.id === customerId) {
       setSelectCustomer(null);
     }
@@ -381,6 +461,49 @@ const AdminDashboard = () => {
   const totalOrderValue = orders.reduce((total, order) => {
     return total + order.total;
   }, 0);
+  const deliveredOrders = orders.filter((order) => {
+    return order.status === "Delivered";
+  });
+
+  const totalDeliveredOrders = deliveredOrders.length;
+  const pendingOrders = orders.filter((order) => {
+    return order.status === "Pending";
+  });
+
+  const totalPendingOrders = pendingOrders.length;
+  const processingOrders = orders.filter((order) => {
+    return order.status === "Processing";
+  });
+
+  const totalProcessingOrders = processingOrders.length;
+  const shippedOrders = orders.filter((order) => {
+    return order.status === "Shipped";
+  });
+
+  const totalShippedOrders = shippedOrders.length;
+  const totalSales = deliveredOrders.reduce((total, order) => {
+    return total + order.total;
+  }, 0);
+  const salesChartData = deliveredOrders.map((order) => ({
+    customer: order.customerName,
+    revenue: order.total,
+  }));
+  const averageOrderValue =
+    totalDeliveredOrders > 0 ? totalSales / totalDeliveredOrders : 0;
+  const deliveryRate =
+    orders.length > 0 ? (totalDeliveredOrders / orders.length) * 100 : 0;
+  const orderStatusData = [
+    { name: "Pending", value: totalPendingOrders },
+    { name: "Processing", value: totalProcessingOrders },
+    { name: "Shipped", value: totalShippedOrders },
+    { name: "Delivered", value: totalDeliveredOrders },
+  ];
+  const ORDER_COLORS = [
+    "#f59e0b", // Pending - Orange
+    "#3b82f6", // Processing - Blue
+    "#8b5cf6", // Shipped - Purple
+    "#22c55e", // Delivered - Green
+  ];
   const filteredOrders = orders.filter((order) => {
     const matchesSearch = order.customerName
       .toLowerCase()
@@ -414,6 +537,7 @@ const AdminDashboard = () => {
         <header className="sidebar-heading">TechStore</header>
         <nav>
           <p onClick={() => setActiveSection("Dashboard")}>Dashboard</p>
+          <p onClick={() => setActiveSection("Analytics")}>Analytics</p>
           <p>Products</p>
           <p onClick={() => setActiveSection("Orders")}>Orders</p>
           <p onClick={() => setActiveSection("customers")}>Customers</p>
@@ -742,6 +866,23 @@ const AdminDashboard = () => {
         {activeSection === "customers" && (
           <div>
             <header className="dashboard-heading">Customer Management</header>
+            {customerSuccess && (
+              <div className="success-message">
+                <div className="notification-content">
+                  {customerSuccess}
+
+                  <button
+                    type="button"
+                    onClick={() => setCustomerSuccess("")}
+                    className="notification-close"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="notification-progress"></div>
+              </div>
+            )}
             <button
               className="btn btn-primary ms-3 mt-3 mb-3"
               onClick={() => setShowCustomerForm(true)}
@@ -751,36 +892,46 @@ const AdminDashboard = () => {
             {showCustomerForm && (
               <div className="customer-form">
                 <h2>Add New Customer</h2>
+                {customerError && (
+                  <p className="text-danger">{customerError}</p>
+                )}
+                <div className="customer-form-inputs">
+                  <input
+                    type="text"
+                    value={newCustomerName}
+                    onChange={(e) => {
+                      setNewCustomerName(e.target.value);
+                      setCustomerError("");
+                    }}
+                    placeholder="Enter customer name"
+                    className="mb-3"
+                  />
 
-                <input
-                  type="text"
-                  value={newCustomerName}
-                  onChange={(e) => setNewCustomerName(e.target.value)}
-                  placeholder="Enter customer name"
-                  className="mb-3"
-                />
+                  <input
+                    type="email"
+                    placeholder="Enter customer email"
+                    value={newCustomerEmail}
+                    onChange={(e) => {
+                      setNewCustomerEmail(e.target.value);
+                      setCustomerError("");
+                    }}
+                    className="ms-3 mb-3"
+                  />
 
-                <input
-                  type="email"
-                  placeholder="Enter customer email"
-                  value={newCustomerEmail}
-                  onChange={(e) => setNewCustomerEmail(e.target.value)}
-                  className="ms-3 mb-3"
-                />
+                  <button
+                    className="btn btn-primary ms-3"
+                    onClick={handleAddCustomer}
+                  >
+                    Save Customer
+                  </button>
 
-                <button
-                  className="btn btn-primary ms-3"
-                  onClick={handleAddCustomer}
-                >
-                  Save Customer
-                </button>
-
-                <button
-                  className="btn btn-danger ms-3 "
-                  onClick={() => setShowCustomerForm(false)}
-                >
-                  Cancel
-                </button>
+                  <button
+                    className="btn btn-danger ms-3 "
+                    onClick={() => setShowCustomerForm(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
 
@@ -921,18 +1072,21 @@ const AdminDashboard = () => {
             {editingCustomer && (
               <div className="customer-edit-form">
                 <h2>Edit Customer</h2>
-
+                {customerError && (
+                  <p className="text-danger">{customerError}</p>
+                )}
                 <p>
                   Customer Name:{" "}
                   <input
                     type="text"
                     value={editingCustomer.name}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEditingCustomer({
                         ...editingCustomer,
                         name: e.target.value,
-                      })
-                    }
+                      });
+                      setCustomerError("");
+                    }}
                   />
                 </p>
 
@@ -941,12 +1095,13 @@ const AdminDashboard = () => {
                   <input
                     type="email"
                     value={editingCustomer.email}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEditingCustomer({
                         ...editingCustomer,
                         email: e.target.value,
-                      })
-                    }
+                      });
+                      setCustomerError("");
+                    }}
                   />
                 </p>
                 <button
@@ -955,8 +1110,115 @@ const AdminDashboard = () => {
                 >
                   Update Customer
                 </button>
+                <button
+                  className="btn btn-danger ms-3"
+                  onClick={() => {
+                    setEditingCustomer(null);
+                    setCustomerError("");
+                  }}
+                >
+                  Cancel
+                </button>
               </div>
             )}
+          </div>
+        )}
+        {activeSection === "Analytics" && (
+          <div>
+            <header className="dashboard-heading">Analytics Dashboard</header>
+            <section className="product-cards">
+              <div className="product-card">
+                <h2>Total Orders</h2>
+                <p>{orders.length}</p>
+              </div>
+              <div className="product-card">
+                <h2>Pending Orders</h2>
+                <p>{totalPendingOrders}</p>
+              </div>
+              <div className="product-card">
+                <h2>Processing Orders</h2>
+                <p>{totalProcessingOrders}</p>
+              </div>
+              <div className="product-card">
+                <h2>Shipped Orders</h2>
+                <p>{totalShippedOrders}</p>
+              </div>
+              <div className="product-card">
+                <h2>Total Sales</h2>
+                <p>Rs. {totalSales}</p>
+              </div>
+
+              <div className="product-card">
+                <h2>Delivered Orders</h2>
+                <p>{totalDeliveredOrders}</p>
+              </div>
+
+              <div className="product-card">
+                <h2>Average Order Value</h2>
+                <p>Rs. {averageOrderValue.toFixed(2)}</p>
+              </div>
+              <div className="product-card">
+                <h2>Delivery Rate</h2>
+                <p>{deliveryRate.toFixed(2)}%</p>
+              </div>
+            </section>
+            <div className="chart-container">
+              <h2>Order Status Distribution</h2>
+
+              {orders.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={orderStatusData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={100}
+                      label={({ name, percent }) =>
+                        `${name} ${(percent * 100).toFixed(0)}%`
+                      }
+                    >
+                      {orderStatusData.map((entry, index) => (
+                        <Cell key={entry.name} fill={ORDER_COLORS[index]} />
+                      ))}
+                    </Pie>
+
+                    <Tooltip />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <p>No orders available to display.</p>
+              )}
+            </div>
+            {/* Chart 2: Sales Overview */}
+            <div className="chart-container">
+              <h2>Sales Overview</h2>
+              {salesChartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={salesChartData}>
+                    <XAxis
+                      dataKey="customer"
+                      angle={-15}
+                      textAnchor="end"
+                      height={60}
+                    />
+                    <YAxis tickFormatter={(value) => `Rs. ${value}`} />
+                    <Tooltip
+                      formatter={(value) => [`Rs. ${value}`, "Revenue"]}
+                    />
+                    <Bar
+                      dataKey="revenue"
+                      fill="#3b82f6"
+                      radius={[8, 8, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <p>No delivered orders available for sales analysis.</p>
+              )}
+            </div>
           </div>
         )}
       </main>
